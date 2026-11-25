@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#09090c"><title>DEMON AIM</title>
+<style>
+:root{--red:#e12636;--bg:#09090c;--panel:#15151b;--line:#303039;--muted:#a1a1ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f7;font:14px system-ui,Arial}
+header{height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#101015;border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:2px}.brand span{display:inline-grid;place-items:center;background:linear-gradient(145deg,#f23b4a,#72111b);width:32px;height:32px;border-radius:9px;margin-right:8px}
+.pill{border:1px solid #553039;color:#ff7883;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
+main{max-width:850px;margin:auto;padding:12px;display:grid;gap:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.muted{color:var(--muted)}.small{font-size:11px}h1{font-size:17px;margin:0 0 4px}h2{font-size:12px;letter-spacing:1px;margin:0 0 10px;color:#ddd}
+#arena{height:42vh;min-height:250px;max-height:430px;position:relative;overflow:hidden;border-radius:12px;border:1px solid #493038;background:radial-gradient(ellipse at center,#202027,#09090c 85%);touch-action:none}
+#arena:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:30px 30px;pointer-events:none}
+#target{position:absolute;width:38px;height:38px;border:2px solid #ff5260;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;box-shadow:0 0 18px #f22a4a88;pointer-events:none}
+#target:before{content:"";width:10px;height:10px;border-radius:50%;background:#ff4354}
+#target:after{content:"";position:absolute;width:54px;height:54px;border:1px solid #ff526055;border-radius:50%}
+#cross{position:absolute;width:28px;height:28px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 4px #000}
+#cross:before{width:2px;height:28px;left:13px}#cross:after{height:2px;width:28px;top:13px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+button{border:1px solid #494952;background:#24242c;color:white;padding:13px 8px;border-radius:10px;font-weight:800;font-size:12px}
+.primary{background:linear-gradient(135deg,#c91f31,#79121e);border-color:#e13a49}button:disabled{opacity:.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.stat{background:#0d0d12;border:1px solid var(--line);border-radius:9px;padding:9px}.stat b{display:block;font-size:21px}.stat span{font-size:9px;color:var(--muted)}
+#shoot{width:100%;margin-top:9px}label{display:flex;justify-content:space-between;color:#ccc;font-size:12px;margin:12px 0 4px}input{width:100%;accent-color:var(--red)}
+.note{border-left:3px solid var(--red);padding:9px 10px;background:#211318;border-radius:5px;color:#d8c7ca;font-size:10px;line-height:1.5}
+@media(min-height:800px){#arena{height:48vh}}
+</style></head><body>
+<header><div class="brand"><span>✕</span>DEMON AIM</div><div class="pill">TRAINING MODE</div></header>
+<main>
+<section class="card"><div class="row" style="margin-bottom:9px"><div><h1>Campo de entrenamiento</h1><div class="muted small">Arrastra tu dedo para controlar la mira</div></div><div class="pill" id="state">LISTO</div></div>
+<div id="arena"><div id="target"></div><div id="cross"></div></div>
+<div class="controls"><button class="primary" id="start">INICIAR RONDA</button><button id="reset">REINICIAR</button></div></section>
+<section class="card"><h2>RENDIMIENTO</h2><div class="stats"><div class="stat"><b id="score">0</b><span>ACIERTOS</span></div><div class="stat"><b id="shots">0</b><span>DISPAROS</span></div><div class="stat"><b id="accuracy">0%</b><span>PRECISIÓN</span></div></div><button class="primary" id="shoot" disabled>DISPARAR</button><div class="muted small" id="clock" style="text-align:center;margin-top:8px">60 segundos</div></section>
+<section class="card"><h2>CONFIGURACIÓN</h2>
+<label>Velocidad del objetivo <b id="speedv">5</b></label><input id="speed" type="range" min="1" max="10" value="5">
+<label>Tamaño del objetivo <b id="sizev">38 px</b></label><input id="size" type="range" min="22" max="58" value="38">
+<label>Duración <b id="durationv">60 s</b></label><input id="duration" type="range" min="30" max="120" step="15" value="60"></section>
+<div class="note">DEMON AIM es un simulador de puntería independiente. No se conecta a MadOut 2, no lee su pantalla y no automatiza movimientos ni disparos dentro del juego.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),arena=$('arena'),target=$('target'),cross=$('cross');
+let running=false,score=0,shots=0,left=60,last=0,raf=0,timer=null,tx=.68,ty=.38,vx=.0014,vy=.0011,cx=.5,cy=.5,drag=false;
+function place(el,x,y){el.style.left=x*arena.clientWidth+'px';el.style.top=y*arena.clientHeight+'px'}
+function render(){place(target,tx,ty);place(cross,cx,cy)}
+function update(){ $('score').textContent=score;$('shots').textContent=shots;$('accuracy').textContent=shots?Math.round(score/shots*100)+'%':'0%'}
+function move(t){if(!running)return;let dt=Math.min(40,t-last||16);last=t;let s=Number($('speed').value)*.000055;tx+=vx*dt*s*60;ty+=vy*dt*s*60;if(tx<.06||tx>.94)vx=-vx;if(ty<.09||ty>.91)vy=-vy;tx=Math.max(.06,Math.min(.94,tx));ty=Math.max(.09,Math.min(.91,ty));render();raf=requestAnimationFrame(move)}
+function finish(){running=false;cancelAnimationFrame(raf);clearInterval(timer);$('state').textContent='FINALIZADO';$('shoot').disabled=true;$('start').disabled=false;$('start').textContent='JUGAR OTRA RONDA'}
+function start(){score=0;shots=0;left=Number($('duration').value);update();running=true;$('state').textContent='EN CURSO';$('shoot').disabled=false;$('start').disabled=true;$('start').textContent='RONDA EN CURSO';$('clock').textContent=left+' segundos';last=performance.now();raf=requestAnimationFrame(move);timer=setInterval(()=>{left--;$('clock').textContent=left+' segundos';if(left<=0)finish()},1000)}
+function pointer(e){let r=arena.getBoundingClientRect();cx=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));cy=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));render()}
+arena.addEventListener('pointerdown',e=>{drag=true;arena.setPointerCapture(e.pointerId);pointer(e)});arena.addEventListener('pointermove',e=>{if(drag)pointer(e)});arena.addEventListener('pointerup',()=>drag=false);arena.addEventListener('pointercancel',()=>drag=false);
+$('shoot').onclick=()=>{if(!running)return;shots++;let dx=(cx-tx)*arena.clientWidth,dy=(cy-ty)*arena.clientHeight,rad=Number($('size').value)/2+9;if(Math.hypot(dx,dy)<=rad){score++;tx=.12+Math.random()*.76;ty=.12+Math.random()*.76;vx=(Math.random()>.5?1:-1)*.001;vy=(Math.random()>.5?1:-1)*.001}update()};
+$('start').onclick=start;$('reset').onclick=()=>{finish();score=0;shots=0;tx=.68;ty=.38;cx=.5;cy=.5;update();$('state').textContent='LISTO';$('start').disabled=false;$('start').textContent='INICIAR RONDA';left=Number($('duration').value);$('clock').textContent=left+' segundos';render()};
+$('speed').oninput=e=>$('speedv').textContent=e.target.value;$('size').oninput=e=>{$('sizev').textContent=e.target.value+' px';target.style.width=e.target.value+'px';target.style.height=e.target.value+'px'};$('duration').oninput=e=>{$('durationv').textContent=e.target.value+' s';if(!running)$('clock').textContent=e.target.value+' segundos'};
+window.addEventListener('resize',render);render();
+</script></body></html>
